@@ -1,0 +1,35 @@
+digraph architecture {
+graph [rankdir=TB, bgcolor="white", pad="0.25", nodesep="0.32", ranksep="0.52", fontname="DejaVu Sans", labelloc=t, label="Automated Disaster Recovery & Business Continuity Platform", fontsize=20];
+node [shape=box, style="rounded,filled", fillcolor="#eff6ff", color="#44729e", fontcolor="#172b45", fontname="DejaVu Sans", fontsize=11, margin="0.16,0.10"];
+edge [color="#64748b", fontcolor="#475569", fontname="DejaVu Sans", fontsize=9, arrowsize=0.7];
+dns [label="DNS / HTTPS ingress
+Controlled traffic switch"];
+papp [label="Primary GKE
+Active application"];
+pdb [label="Primary Cloud SQL
+Active writer"];
+backup [label="Isolated GCS backup store
+Retention + encryption"];
+runner [label="Approved recovery workflow
+Terraform + GitOps"];
+rapp [label="Recovery GKE
+Standby / restored app"];
+rdb [label="Recovery Cloud SQL
+Validated restore"];
+check [label="Integrity checks
+RTO / RPO measurements"];
+subgraph cluster_primary { label="Primary region"; style="rounded,dashed"; color="#94a3b8"; fontname="DejaVu Sans"; fontsize=11; papp; pdb; }
+subgraph cluster_secondary { label="Recovery region"; style="rounded,dashed"; color="#94a3b8"; fontname="DejaVu Sans"; fontsize=11; rapp; rdb; }
+dns -> papp [label="normal traffic"];
+papp -> pdb [label="writes"];
+papp -> backup [label="Kubernetes backup"];
+pdb -> backup [label="backup / export"];
+backup -> runner [label="restore artifacts"];
+runner -> rapp [label="rebuild / deploy"];
+runner -> rdb [label="restore / promote"];
+rapp -> rdb [label="validated connection"];
+rdb -> check [label="verify data"];
+check -> runner [label="approval evidence"];
+runner -> dns [label="fence + switch"];
+dns -> rapp [label="after failover"];
+}
